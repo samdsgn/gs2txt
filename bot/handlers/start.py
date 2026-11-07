@@ -14,8 +14,10 @@ KB = ReplyKeyboardMarkup(
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
+    name = message.from_user.username
+    greet = f"@{name}" if name else (message.from_user.first_name or "друг")
     await message.answer(
-        "👋 Привет! Отправь голосовое сообщение — я переведу его в текст.",
+        f"👋 Привет, {greet}! Отправь мне голосовое или кружочек — я переведу его в текст 😉",
         reply_markup=KB,
     )
 
