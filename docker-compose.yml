@@ -1,0 +1,8 @@
+services:
+  gs2txt:
+    build: .
+    container_name: gs2txt
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./logs:/app/logs
