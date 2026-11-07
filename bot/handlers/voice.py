@@ -7,43 +7,30 @@ from bot.config import MAX_AUDIO_SIZE
 router = Router()
 
 
-@router.message(F.voice)
-async def handle_voice(message: Message):
-    voice = message.voice
-    if voice.file_size and voice.file_size > MAX_AUDIO_SIZE:
+async def _handle(message, file_id, file_size):
+    if file_size and file_size > MAX_AUDIO_SIZE:
         await message.answer("Файл слишком большой (лимит 20 МБ).")
         return
     await message.answer("⏳ Распознаю…")
-    file = await message.bot.get_file(voice.file_id)
+    file = await message.bot.get_file(file_id)
     buf = await message.bot.download_file(file.file_path)
     audio_bytes = buf.read()
     try:
         text = await transcribe(audio_bytes)
-    except Exception as e:
-        await message.answer(f"Ошибка распознавания: {e}")
+    except Exception:
+        await message.answer("Сервис распознавания временно недоступен, попробуйте позже 😔")
         return
     if not text:
         await message.answer("Не удалось распознать речь.")
         return
     await message.answer(f"📝 {text}")
+
+
+@router.message(F.voice)
+async def handle_voice(message: Message):
+    await _handle(message, message.voice.file_id, message.voice.file_size)
 
 
 @router.message(F.audio)
 async def handle_audio(message: Message):
-    audio = message.audio
-    if audio.file_size and audio.file_size > MAX_AUDIO_SIZE:
-        await message.answer("Файл слишком большой (лимит 20 МБ).")
-        return
-    await message.answer("⏳ Распознаю…")
-    file = await message.bot.get_file(audio.file_id)
-    buf = await message.bot.download_file(file.file_path)
-    audio_bytes = buf.read()
-    try:
-        text = await transcribe(audio_bytes)
-    except Exception as e:
-        await message.answer(f"Ошибка распознавания: {e}")
-        return
-    if not text:
-        await message.answer("Не удалось распознать речь.")
-        return
-    await message.answer(f"📝 {text}")
+    await _handle(message, message.audio.file_id, message.audio.file_size)

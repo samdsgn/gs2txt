@@ -1,21 +1,34 @@
-"""Транскрибация через Hugging Face Inference API (Whisper)."""
-import aiohttp
-from bot.config import HF_TOKEN, HF_MODEL
+"""Транскрибация через Google Speech Recognition (бесплатно)."""
+import io
+import logging
 
-HF_URL = f"https://api-inference.huggingface.co/models/{HF_MODEL}"
+import speech_recognition as sr
+from pydub import AudioSegment
+
+logger = logging.getLogger("gs2txt")
+
+
+def _to_wav(audio_bytes: bytes) -> bytes:
+    audio = AudioSegment.from_file(io.BytesIO(audio_bytes))
+    buf = io.BytesIO()
+    audio.export(buf, format="wav")
+    return buf.getvalue()
+
+
+def transcribe_sync(audio_bytes: bytes) -> str:
+    wav_bytes = _to_wav(audio_bytes)
+    recognizer = sr.Recognizer()
+    with sr.AudioFile(io.BytesIO(wav_bytes)) as source:
+        audio = recognizer.record(source)
+    try:
+        return recognizer.recognize_google(audio, language="ru-RU")
+    except sr.UnknownValueError:
+        return ""
+    except sr.RequestError as e:
+        raise RuntimeError(f"Google STT недоступен: {e}")
 
 
 async def transcribe(audio_bytes: bytes) -> str:
-    headers = {"Authorization": f"Bearer {HF_TOKEN}"}
-    async with aiohttp.ClientSession() as session:
-        async with session.post(HF_URL, headers=headers, data=audio_bytes,
-                                timeout=aiohttp.ClientTimeout(total=120)) as resp:
-            if resp.status != 200:
-                text = await resp.text()
-                raise RuntimeError(f"HF API {resp.status}: {text[:200]}")
-            data = await resp.json()
-    if isinstance(data, dict) and "text" in data:
-        return data["text"].strip()
-    if isinstance(data, list) and data and "text" in data[0]:
-        return data[0]["text"].strip()
-    return ""
+    import asyncio
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(None, transcribe_sync, audio_bytes)
