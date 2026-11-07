@@ -1,4 +1,4 @@
-"""Обработка голосовых, аудио и видеокружочков."""
+"""Обработка голосовых, аудио и видеокружочков (личка + группы)."""
 from aiogram import Router, F
 from aiogram.types import Message
 from bot.services.transcribe import transcribe
@@ -7,23 +7,23 @@ from bot.config import MAX_AUDIO_SIZE
 router = Router()
 
 
-async def _handle(message, file_id, file_size):
+async def _handle(message: Message, file_id, file_size):
     if file_size and file_size > MAX_AUDIO_SIZE:
         await message.answer("Файл слишком большой (лимит 20 МБ).")
         return
-    await message.answer("⏳ Распознаю…")
+    status = await message.answer("⏳ Распознаю…", reply_to_message_id=message.message_id)
     file = await message.bot.get_file(file_id)
     buf = await message.bot.download_file(file.file_path)
     audio_bytes = buf.read()
     try:
         text = await transcribe(audio_bytes)
     except Exception:
-        await message.answer("Сервис распознавания временно недоступен, попробуйте позже 😔")
+        await status.edit_text("Сервис распознавания временно недоступен, попробуйте позже 😔")
         return
     if not text:
-        await message.answer("Не удалось распознать речь.")
+        await status.edit_text("Не удалось распознать речь.")
         return
-    await message.answer(f"📝 {text}")
+    await status.edit_text(f"📝 {text}")
 
 
 @router.message(F.voice)
