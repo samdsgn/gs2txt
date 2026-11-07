@@ -1,23 +1,25 @@
 # gs2txt
 
+Telegram-бот: переводит голосовые, аудио и видеокружочки в текст. MVP, лёгкий (распознавание через Google Speech Recognition, без нагрузки на сервер).
+
 ![avatar](assets/avatar.jpg)
 
-Telegram-бот: переводит голосовые сообщения в текст. MVP, лёгкий (транскрибация через Hugging Face Inference API, Whisper).
-
-![no avatar](https://img.shields.io/badge/telegram-bot-blue)
-
 ## Функции
-- Приём голосовых и аудио-файлов (до 20 МБ)
-- Транскрибация через Hugging Face (Whisper large-v3)
-- Ответ текстом
-- Анти-спам (rate-limit)
+
+- **Голосовые сообщения** — перевод в текст
+- **Аудиофайлы** — перевод в текст
+- **Видеокружочки и видео** — извлечение аудио и перевод в текст
+- **Группы** — работает в групповых чатах (ответом на исходное сообщение)
+- **Лимит размера** — до 20 МБ на файл
+- **Анти-спам** — rate-limit (10 запросов/60 сек)
+- **Логи** — запись в logs/bot.log
 
 ## Стек
-Python 3.12, aiogram 3, aiohttp, Docker.
+Python 3.12, aiogram 3, SpeechRecognition, pydub, ffmpeg, Docker.
 
 ## Запуск
 ```bash
 docker compose up -d --build
 ```
 
-Бот: @gs2txt_bot (заменить)
+Бот: @gs2txtsam_bot
